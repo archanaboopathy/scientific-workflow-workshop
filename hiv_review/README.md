@@ -215,3 +215,22 @@ These need human review:
 - network Figure 1 (`network/build_network.py`).
 
 Regenerate it with `python hiv_review/make_schematic.py` (requires matplotlib).
+
+## Efficacy over time from 1995 (`make_efficacy_1995.py`)
+
+`python hiv_review/make_efficacy_1995.py <Phase_3_studies_master_list_AB_120426.xlsx>`
+
+- Input: the user's updated master list (first sheet; column B drug classes revised by the user, column J publication year). The workbook itself is not committed.
+- Output: `figures/fig1b_efficacy_over_time_1995.png` (every trial labelled, leader lines where needed) and `figures/fig1b_efficacy_over_time_1995_data.xlsx` (all trial records, plotted or not, with how each value was taken).
+- X axis: column J, 1995-2026. Colour and marker: column B drug class.
+- Symbol fill shows the endpoint:
+  - Filled: Week 48 FDA Snapshot <50 c/mL (column L).
+  - Hollow: other stated Week 48 <50 c/mL analysis (TLOVR, NC=F, confirmed, CT.gov). Includes 2 at <40 c/mL.
+  - Large hollow with a centre dot: Week 48 <400 c/mL, used only when no <50 value is stated.
+  - Hatched: Week 24-only trials (STRIIVING, SPIRIT, SWITCHMRK-1/2, Study 907 <50 c/mL; Study 020 <400 c/mL).
+  - Half-filled: long-acting CAB+RPV later timepoints (SOLAR Month 11/12, VOLITION Month 11, CARES Week 96 placed at its 2026 paper year).
+- One point per trial; the coformulated product row is used. Trials with no stated Week 24/48 proportion are listed as "Not plotted", with the reason, in the data workbook.
+- Human review:
+  - Endpoints differ in algorithm and timepoint, so they are not directly comparable.
+  - The SWITCHMRK percentages were calculated from the stated n/N.
+  - QD-vs-BID trials plot the once-daily arm; the MVC trials plot the BID arm.
