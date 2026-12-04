@@ -221,7 +221,7 @@ Regenerate it with `python hiv_review/make_schematic.py` (requires matplotlib).
 `python hiv_review/make_efficacy_1995.py <Phase_3_studies_master_list_AB_120426.xlsx>`
 
 - Input: the user's updated master list (first sheet; column B drug classes revised by the user, column J publication year). The workbook itself is not committed.
-- Output: `figures/fig1b_efficacy_over_time_1995.png` (every trial labelled, leader lines where needed) and `figures/fig1b_efficacy_over_time_1995_data.xlsx` (all trial records, plotted or not, with how each value was taken).
+- Output: `figures/fig1b_efficacy_over_time_1995.png` (every trial labelled, leader lines where needed), `figures/fig1b_efficacy_over_time_1995_unlabelled.png` (same plot without trial labels) and `figures/fig1b_efficacy_over_time_1995_data.xlsx` (all trial records, plotted or not, with how each value was taken).
 - X axis: column J, 1995-2026. Colour and marker: column B drug class.
 - Symbol fill shows the endpoint:
   - Filled: Week 48 FDA Snapshot <50 c/mL (column L).

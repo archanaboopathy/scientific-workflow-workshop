@@ -1,7 +1,8 @@
 """Week 48 efficacy vs publication year (1995 onward) from the user's updated master list.
 
 Usage: python hiv_review/make_efficacy_1995.py <Phase_3_studies_master_list_AB_120426.xlsx>
-Writes hiv_review/figures/fig1b_efficacy_over_time_1995.png and
+Writes hiv_review/figures/fig1b_efficacy_over_time_1995.png (all trials labelled),
+hiv_review/figures/fig1b_efficacy_over_time_1995_unlabelled.png (same plot, no trial labels) and
 hiv_review/figures/fig1b_efficacy_over_time_1995_data.xlsx.
 
 Rules (values exactly as stated in the workbook; nothing extrapolated; the only arithmetic is n/N -> % for
@@ -258,66 +259,68 @@ def main(path):
         for j, d in enumerate(ds):
             d["x"] = y + (0 if n == 1 else -0.38 + 0.76 * j / (n - 1))
 
-    fig, ax = plt.subplots(figsize=(20, 14), dpi=150)
-    for d in plotted:
-        col, m = sty[d["cls"]]
-        if d["cat"] == "snap":
-            ax.scatter(d["x"], d["eff"], s=60, marker=m, facecolors=col, edgecolors="black", linewidths=0.5, zorder=3)
-        elif d["cat"] == "alt50":
-            ax.scatter(d["x"], d["eff"], s=60, marker=m, facecolors="none", edgecolors=col, linewidths=1.6, zorder=3)
-        elif d["cat"] == "wk24":
-            ax.scatter(d["x"], d["eff"], s=110, marker=m, facecolors="white", edgecolors=col, hatch="//////",
-                       linewidths=1.4, zorder=3)
-        elif d["cat"] == "la":
-            ax.plot(d["x"], d["eff"], marker=m, markersize=10, fillstyle="left", color=col, markerfacecoloralt="white",
-                    markeredgecolor="black", markeredgewidth=0.8, linestyle="", zorder=3)
-        else:
-            ax.scatter(d["x"], d["eff"], s=110, marker=m, facecolors="none", edgecolors=col, linewidths=2.0, zorder=3)
-            ax.scatter(d["x"], d["eff"], s=18, marker=m, color=col, zorder=3)
-    ax.set_xlim(1994.3, 2026.8)
-    ax.set_ylim(15, 103)
-    ax.set_xticks(range(1995, 2027))
-    ax.tick_params(axis="x", labelrotation=60, labelsize=8)
-    ax.set_xlabel("Peer-reviewed publication year (column J)")
-    ax.set_ylabel("HIV-1 RNA suppression (%), product arm - Week 48 unless symbol shows otherwise")
-    n_s = sum(d["cat"] == "snap" for d in plotted)
-    n_a = sum(d["cat"] == "alt50" for d in plotted)
-    n_4 = sum(d["cat"] == "lt400" for d in plotted)
-    n_24 = sum(d["cat"] == "wk24" for d in plotted)
-    n_la = sum(d["cat"] == "la" for d in plotted)
-    ax.set_title(f"i) Efficacy over time, 1995-2026: {len(plotted)} points ({n_s} Week 48 FDA Snapshot, {n_a} other Week 48 <50 c/mL, "
-                 f"{n_4} Week 48 <400 c/mL, {n_24} Week 24 only, {n_la} long-acting later timepoint)", fontsize=12)
-    ax.grid(alpha=0.3)
+    for labelled in (True, False):
+        fig, ax = plt.subplots(figsize=(20, 14), dpi=150)
+        for d in plotted:
+            col, m = sty[d["cls"]]
+            if d["cat"] == "snap":
+                ax.scatter(d["x"], d["eff"], s=60, marker=m, facecolors=col, edgecolors="black", linewidths=0.5, zorder=3)
+            elif d["cat"] == "alt50":
+                ax.scatter(d["x"], d["eff"], s=60, marker=m, facecolors="none", edgecolors=col, linewidths=1.6, zorder=3)
+            elif d["cat"] == "wk24":
+                ax.scatter(d["x"], d["eff"], s=110, marker=m, facecolors="white", edgecolors=col, hatch="//////",
+                           linewidths=1.4, zorder=3)
+            elif d["cat"] == "la":
+                ax.plot(d["x"], d["eff"], marker=m, markersize=10, fillstyle="left", color=col, markerfacecoloralt="white",
+                        markeredgecolor="black", markeredgewidth=0.8, linestyle="", zorder=3)
+            else:
+                ax.scatter(d["x"], d["eff"], s=110, marker=m, facecolors="none", edgecolors=col, linewidths=2.0, zorder=3)
+                ax.scatter(d["x"], d["eff"], s=18, marker=m, color=col, zorder=3)
+        ax.set_xlim(1994.3, 2026.8)
+        ax.set_ylim(15, 103)
+        ax.set_xticks(range(1995, 2027))
+        ax.tick_params(axis="x", labelrotation=60, labelsize=8)
+        ax.set_xlabel("Peer-reviewed publication year (column J)")
+        ax.set_ylabel("HIV-1 RNA suppression (%), product arm - Week 48 unless symbol shows otherwise")
+        n_s = sum(d["cat"] == "snap" for d in plotted)
+        n_a = sum(d["cat"] == "alt50" for d in plotted)
+        n_4 = sum(d["cat"] == "lt400" for d in plotted)
+        n_24 = sum(d["cat"] == "wk24" for d in plotted)
+        n_la = sum(d["cat"] == "la" for d in plotted)
+        ax.set_title(f"i) Efficacy over time, 1995-2026: {len(plotted)} points ({n_s} Week 48 FDA Snapshot, {n_a} other Week 48 <50 c/mL, "
+                     f"{n_4} Week 48 <400 c/mL, {n_24} Week 24 only, {n_la} long-acting later timepoint)", fontsize=12)
+        ax.grid(alpha=0.3)
 
-    h_cls = [Line2D([], [], marker=sty[k][1], color=sty[k][0], markeredgecolor="black", markeredgewidth=0.5,
-                    linestyle="", markersize=8, label=k) for k in classes]
-    leg1 = ax.legend(handles=h_cls, loc="upper left", bbox_to_anchor=(1.01, 1), fontsize=8,
-                     title="Drug class (column B)", title_fontsize=8.5)
-    ax.add_artist(leg1)
-    h_cat = [
-        Line2D([], [], marker="o", color="0.4", markeredgecolor="black", markeredgewidth=0.5, linestyle="", markersize=8, label="Filled: " + CAT_LABEL["snap"]),
-        Line2D([], [], marker="o", color="0.4", markerfacecolor="none", markeredgewidth=1.6, linestyle="", markersize=8, label="Hollow: other Week 48 <50 c/mL analysis"),
-        Line2D([], [], marker="o", color="0.4", markerfacecolor="none", markeredgewidth=1.6, markersize=11, linestyle="", label="Large hollow + centre dot: Week 48 <400 c/mL"),
-        ax.scatter([], [], s=110, marker="o", facecolors="white", edgecolors="0.4", hatch="//////", linewidths=1.4,
-                   label="Hatched: Week 24 only (<50 c/mL; Study 020 <400)"),
-        Line2D([], [], marker="o", color="0.4", markerfacecoloralt="white", fillstyle="left", markeredgecolor="black",
-               markersize=10, linestyle="", label="Half-filled: long-acting CAB+RPV Month 11/12 or Week 96"),
-    ]
-    ax.legend(handles=h_cat, loc="upper left", bbox_to_anchor=(1.01, 0.34), fontsize=8, title="Endpoint", title_fontsize=8.5)
-    fig.text(0.01, 0.005,
-             "AI-assisted; not scientifically validated. Source: Phase_3_studies_master_list_AB_120426.xlsx (first sheet). Values as stated in column L; "
-             "hollow/<400 values hand-read from column L 'Endpoint used' text and differ in algorithm from FDA Snapshot, so are not directly comparable.\n"
-             "One point per trial (coformulated product row preferred). Two hollow points use <40 c/mL (PROGRESS, ONCEMRK). "
-             "QD-vs-BID trials plot the new once-daily arm; MOTIVATE/MERIT plot the MVC BID arm. "
-             "Week 24 and long-acting later-timepoint values are a different timepoint from Week 48. SWITCHMRK % computed from stated n/N; "
-             "CARES Week 96 plotted at its paper year (2026).",
-             fontsize=7)
-    fig.tight_layout(rect=(0, 0.04, 1, 1))
-    label_all(fig, ax, plotted)
-    os.makedirs(FIG, exist_ok=True)
-    png = os.path.join(FIG, "fig1b_efficacy_over_time_1995.png")
-    fig.savefig(png, dpi=150)
-    plt.close(fig)
+        h_cls = [Line2D([], [], marker=sty[k][1], color=sty[k][0], markeredgecolor="black", markeredgewidth=0.5,
+                        linestyle="", markersize=8, label=k) for k in classes]
+        leg1 = ax.legend(handles=h_cls, loc="upper left", bbox_to_anchor=(1.01, 1), fontsize=8,
+                         title="Drug class (column B)", title_fontsize=8.5)
+        ax.add_artist(leg1)
+        h_cat = [
+            Line2D([], [], marker="o", color="0.4", markeredgecolor="black", markeredgewidth=0.5, linestyle="", markersize=8, label="Filled: " + CAT_LABEL["snap"]),
+            Line2D([], [], marker="o", color="0.4", markerfacecolor="none", markeredgewidth=1.6, linestyle="", markersize=8, label="Hollow: other Week 48 <50 c/mL analysis"),
+            Line2D([], [], marker="o", color="0.4", markerfacecolor="none", markeredgewidth=1.6, markersize=11, linestyle="", label="Large hollow + centre dot: Week 48 <400 c/mL"),
+            ax.scatter([], [], s=110, marker="o", facecolors="white", edgecolors="0.4", hatch="//////", linewidths=1.4,
+                       label="Hatched: Week 24 only (<50 c/mL; Study 020 <400)"),
+            Line2D([], [], marker="o", color="0.4", markerfacecoloralt="white", fillstyle="left", markeredgecolor="black",
+                   markersize=10, linestyle="", label="Half-filled: long-acting CAB+RPV Month 11/12 or Week 96"),
+        ]
+        ax.legend(handles=h_cat, loc="upper left", bbox_to_anchor=(1.01, 0.34), fontsize=8, title="Endpoint", title_fontsize=8.5)
+        fig.text(0.01, 0.005,
+                 "AI-assisted; not scientifically validated. Source: Phase_3_studies_master_list_AB_120426.xlsx (first sheet). Values as stated in column L; "
+                 "hollow/<400 values hand-read from column L 'Endpoint used' text and differ in algorithm from FDA Snapshot, so are not directly comparable.\n"
+                 "One point per trial (coformulated product row preferred). Two hollow points use <40 c/mL (PROGRESS, ONCEMRK). "
+                 "QD-vs-BID trials plot the new once-daily arm; MOTIVATE/MERIT plot the MVC BID arm. "
+                 "Week 24 and long-acting later-timepoint values are a different timepoint from Week 48. SWITCHMRK % computed from stated n/N; "
+                 "CARES Week 96 plotted at its paper year (2026).",
+                 fontsize=7)
+        fig.tight_layout(rect=(0, 0.04, 1, 1))
+        if labelled:
+            label_all(fig, ax, plotted)
+        os.makedirs(FIG, exist_ok=True)
+        png = os.path.join(FIG, "fig1b_efficacy_over_time_1995" + ("" if labelled else "_unlabelled") + ".png")
+        fig.savefig(png, dpi=150)
+        plt.close(fig)
 
     wb = Workbook()
     ws1 = wb.active
