@@ -263,7 +263,12 @@ def short(name):
     return re.split(r" \(|,| \[", str(name))[0]
 
 
-def main(path):
+def trial_key(d):
+    return d["nct"] if str(d["nct"]).startswith("NCT") else short(d["trial"]).upper()
+
+
+def efficacy_trials(path):
+    """All efficacy trial records (plotted or not) exactly as used for fig1b; EXTRA points carry extra=True."""
     ws = load_workbook(path, read_only=True).worksheets[0]
     rows = list(ws.iter_rows(values_only=True))
     hdr = rows[0]
@@ -285,8 +290,7 @@ def main(path):
     # One record per trial: prefer a plotted value, then coformulated product, then row order.
     groups = defaultdict(list)
     for d in recs:
-        key = d["nct"] if str(d["nct"]).startswith("NCT") else short(d["trial"]).upper()
-        groups[key].append(d)
+        groups[trial_key(d)].append(d)
     trials = []
     for g in groups.values():
         g.sort(key=lambda d: (d["eff"] is None, CAT_ORDER.get(d["cat"], 9),
@@ -301,7 +305,12 @@ def main(path):
     by_row = {d["row"]: d for d in recs}
     for row, yr, v, cat, tag, note in EXTRA:
         trials.append(dict(by_row[row], year=yr, eff=v, cat=cat, note=note, also_rows="",
-                           label=by_row[row]["label"] + tag))
+                           label=by_row[row]["label"] + tag, extra=True))
+    return trials
+
+
+def main(path):
+    trials = efficacy_trials(path)
 
     plotted = [d for d in trials if d["eff"] is not None]
     unplotted = [d for d in trials if d["eff"] is None]

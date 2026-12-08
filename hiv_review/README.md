@@ -262,3 +262,20 @@ Regenerate it with `python hiv_review/make_schematic.py` (requires matplotlib).
   - Column U denominators are often very small (e.g. 2/2 = 100%).
   - Timepoints and resistance definitions differ between trials.
   - Study 934 uses the coformulated EFV/TDF/FTC Week 144 value rather than the TDF-only Week 48 row.
+
+## Efficacy vs resistance from 1995 (`make_eff_vs_res_1995.py`)
+
+`python hiv_review/make_eff_vs_res_1995.py <Phase_3_studies_master_list_AB_120426.xlsx>`
+
+- X axis: efficacy %, exactly the fig1b values. This is the column L Week 48 Snapshot or, where that is absent, another Week 48 <50, Week 48 <400, Week 24 or long-acting Month 11/12 value. Symbol fill follows the fig1b endpoint legend.
+- Y axis: resistance %, exactly the fig2b/fig2c values (column T or U), including the CAB-row rule for CAB+RPV trials. Colour and marker show column B.
+- Outputs, each as a labelled `.png` (labels show trial and publication year) plus an `_unlabelled.png`:
+  - `figures/fig3b_eff_vs_res_pct_treated_1995.png`: column T. 50 trials; Spearman ρ −0.44, permutation p 0.0016.
+  - `figures/fig3c_eff_vs_res_pct_tested_1995.png`: column U. 28 trials; ρ −0.15, p 0.45.
+  - `figures/fig3bc_eff_vs_res_1995_data.xlsx`: one sheet per column with the paired values and both master rows. It also lists trials that have only one of the two values.
+- Pairing is by trial (NCT ID, else trial name). The same master row is preferred; otherwise the trial's main efficacy row is used (e.g. a CAB resistance row is paired with the CAB/RPV efficacy row). The CARES Week 96 extra efficacy point is not used.
+- ACTG A5257 (both arms), NEAT001 and ASPIRE have resistance values but no fig1b efficacy value, so they are not plotted.
+- Human review:
+  - Efficacy and resistance timepoints often differ within a trial (e.g. Study 934 efficacy Week 48, resistance Week 144).
+  - Column U denominators are small.
+  - Spearman ρ is descriptive only.
