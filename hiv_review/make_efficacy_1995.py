@@ -145,14 +145,14 @@ def snapshot(cell):
     return float(m.group(1)) if m else None
 
 
-def label_all(fig, ax, pts, fontsize=6.5):
+def label_all(fig, ax, pts, fontsize=6.5, ykey="eff", up_only=None):
     """Greedy label placement: each label takes the nearest free spot around its symbol (display
     coordinates), avoiding other labels, symbols and the axes edge; a thin leader line joins label
     and symbol when the label sits away from it."""
     import math
     renderer = fig.canvas.get_renderer()
     ab = ax.get_window_extent(renderer)
-    xy = {id(d): ax.transData.transform((d["x"], d["eff"])) for d in pts}
+    xy = {id(d): ax.transData.transform((d["x"], d[ykey])) for d in pts}
     mark_r = 8
     sizes = {}
     for d in pts:
@@ -167,6 +167,7 @@ def label_all(fig, ax, pts, fontsize=6.5):
 
     placed = []
     angles = [0, 180, 30, 150, -30, -150, 60, 120, -60, -120, 90, -90]
+    up_angles = [90, 75, 105, 60, 120, 45, 135]  # for points crowded on a floor (e.g. 0%)
     radii = [9, 20, 34, 50, 70, 95, 125, 160, 200, 250, 310, 380]
 
     def overlap(a, b):
@@ -177,7 +178,7 @@ def label_all(fig, ax, pts, fontsize=6.5):
         w, h = sizes[id(d)]
         best = None
         for r in radii:
-            for ang in angles:
+            for ang in (up_angles if up_only and up_only(d) else angles):
                 ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
                 cx = px + r * ca + (w / 2) * (1 if ca > 0.3 else -1 if ca < -0.3 else 0)
                 cy = py + r * sa + (h / 2) * (1 if sa > 0.3 else -1 if sa < -0.3 else 0)
@@ -198,7 +199,7 @@ def label_all(fig, ax, pts, fontsize=6.5):
         _, box, cx, cy, r = best
         placed.append(box)
         tx, ty = ax.transData.inverted().transform((cx, cy))
-        ax.annotate(d["label"], (d["x"], d["eff"]), xytext=(tx, ty), textcoords="data", fontsize=fontsize,
+        ax.annotate(d["label"], (d["x"], d[ykey]), xytext=(tx, ty), textcoords="data", fontsize=fontsize,
                     ha="center", va="center", zorder=5,
                     arrowprops=None if r <= 9 else dict(arrowstyle="-", color="0.25", lw=0.7, shrinkA=0, shrinkB=3.5))
 

@@ -239,3 +239,26 @@ Regenerate it with `python hiv_review/make_schematic.py` (requires matplotlib).
   - Endpoints differ in algorithm and timepoint, so they are not directly comparable.
   - The SWITCHMRK percentages were calculated from the stated n/N.
   - QD-vs-BID trials plot the once-daily arm; the MVC trials plot the BID arm.
+
+## Resistance over time from 1995 (`make_resistance_1995.py`)
+
+`python hiv_review/make_resistance_1995.py <Phase_3_studies_master_list_AB_120426.xlsx>`
+
+- Input: the same updated master list as the 1995 efficacy graph (first sheet). X axis: column J; colour and marker: column B.
+- Outputs, each as a labelled `.png` plus an `_unlabelled.png`:
+  - `figures/fig2b_resistance_pct_treated_1995.png`: column T, treatment-emergent resistance to the product as a % of randomized/treated participants.
+  - `figures/fig2c_resistance_pct_tested_1995.png`: column U, the same as a % of resistance-tested participants (those with virologic failure who were tested).
+  - `figures/fig2bc_resistance_1995_data.xlsx`: one sheet per column listing every trial, plotted or not, with n/N and timepoint.
+- Values are the leading `X% (n/N)` as stated. "Not reported" and "Not calculable" values are not plotted.
+- Symbol fill shows the resistance timepoint (column W): filled = Week 48; hollow = later (Week 52-213 or through study); half-filled = long-acting CAB+RPV Month 11/12; large hollow with a centre dot = not stated.
+- One point per trial, using the coformulated product row. Component-only rows of the same arm (e.g. TDF from EFV/TDF/FTC) are not plotted separately. Different arms (ACTG A5257 ATV/r and DRV/r) are plotted separately.
+- CAB+RPV trials use the cabotegravir (CAB) row, i.e. resistance to cabotegravir (user decision):
+  - ATLAS: T 0.3% (1/308), U 33.3% (1/3).
+  - ATLAS-2M: T 1.1% (6/522).
+  - CARES: not plotted, because its CAB row is "Not reported".
+  - The CAB/RPV row values are kept in the data workbook for reference.
+- Labels for 0% points are placed above the point, with leader lines.
+- Human review:
+  - Column U denominators are often very small (e.g. 2/2 = 100%).
+  - Timepoints and resistance definitions differ between trials.
+  - Study 934 uses the coformulated EFV/TDF/FTC Week 144 value rather than the TDF-only Week 48 row.
