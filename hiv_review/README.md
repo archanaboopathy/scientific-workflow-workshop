@@ -279,3 +279,20 @@ Regenerate it with `python hiv_review/make_schematic.py` (requires matplotlib).
   - Efficacy and resistance timepoints often differ within a trial (e.g. Study 934 efficacy Week 48, resistance Week 144).
   - Column U denominators are small.
   - Spearman ρ is descriptive only.
+
+## Efficacy waterfall from 1995 (`make_waterfall_1995.py`)
+
+`python hiv_review/make_waterfall_1995.py <Phase_3_studies_master_list_AB_120426.xlsx>`
+
+- Output: `figures/fig5_efficacy_waterfall_1995.png`.
+- Values: the 109 fig1b efficacy points (column L Week 48 FDA Snapshot or, where absent, the fig1b alternative endpoint), one horizontal bar per trial.
+- Rows: labelled with the column G trial name and the column J year, ordered by year with the earliest at the top (ties by trial name). The CARES Week 96 bar sits at its 2026 paper year, as in fig1b.
+- Colour: column B drug class.
+- Pattern shows the endpoint:
+  - solid: Snapshot;
+  - outline: other Week 48 <50 c/mL;
+  - dotted: Week 48 <400 c/mL;
+  - diagonal: Week 24 only;
+  - pale: long-acting CAB+RPV later timepoint.
+- X axis: starts at 15%, the lowest value (19%, Study 907 at Week 24) rounded down to the nearest 5%.
+- Human review: endpoints, timepoints and populations differ between trials, so bars are not directly comparable.
