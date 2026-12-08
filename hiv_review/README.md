@@ -221,7 +221,7 @@ Regenerate it with `python hiv_review/make_schematic.py` (requires matplotlib).
 `python hiv_review/make_efficacy_1995.py <Phase_3_studies_master_list_AB_120426.xlsx>`
 
 - Input: the user's updated master list (first sheet; column B drug classes revised by the user, column J publication year). The workbook itself is not committed.
-- Output: `figures/fig1b_efficacy_over_time_1995.png` (every trial labelled, leader lines where needed), `figures/fig1b_efficacy_over_time_1995_unlabelled.png` (same plot without trial labels) and `figures/fig1b_efficacy_over_time_1995_data.xlsx` (all trial records, plotted or not, with how each value was taken).
+- Output: `figures/fig1b_efficacy_over_time_1995.png` (every trial labelled, leader lines where needed), `figures/fig1b_efficacy_over_time_1995_unlabelled.png` (same plot without trial labels), `figures/fig1b_efficacy_over_time_1995_unlabelled_trend.png` (unlabelled, with both lines of best fit), `figures/fig1b_efficacy_over_time_1995_unlabelled_trend_all.png` (unlabelled, all-points line only) and `figures/fig1b_efficacy_over_time_1995_data.xlsx` (all trial records, plotted or not, with how each value was taken).
 - X axis: column J, 1995-2026. Colour and marker: column B drug class.
 - Symbol fill shows the endpoint:
   - Filled: Week 48 FDA Snapshot <50 c/mL (column L).
@@ -230,6 +230,11 @@ Regenerate it with `python hiv_review/make_schematic.py` (requires matplotlib).
   - Hatched: Week 24-only trials (STRIIVING, SPIRIT, SWITCHMRK-1/2, Study 907 <50 c/mL; Study 020 <400 c/mL).
   - Half-filled: long-acting CAB+RPV later timepoints (SOLAR Month 11/12, VOLITION Month 11, CARES Week 96 placed at its 2026 paper year).
 - One point per trial; the coformulated product row is used. Trials with no stated Week 24/48 proportion are listed as "Not plotted", with the reason, in the data workbook.
+- Trend version:
+  - Unweighted OLS of efficacy on publication year, one point per trial.
+  - Solid black line: all points, with a shaded 95% CI of the line. Dashed blue line (`_trend.png` only): Week 48 FDA Snapshot points only.
+  - Box shows slope (%/year, 95% CI), R², a permutation p-value (10,000 seeded shuffles) and Spearman ρ.
+  - Computed with numpy only. Descriptive; not a meta-analysis.
 - Human review:
   - Endpoints differ in algorithm and timepoint, so they are not directly comparable.
   - The SWITCHMRK percentages were calculated from the stated n/N.

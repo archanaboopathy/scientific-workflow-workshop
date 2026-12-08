@@ -2,7 +2,9 @@
 
 Usage: python hiv_review/make_efficacy_1995.py <Phase_3_studies_master_list_AB_120426.xlsx>
 Writes hiv_review/figures/fig1b_efficacy_over_time_1995.png (all trials labelled),
-hiv_review/figures/fig1b_efficacy_over_time_1995_unlabelled.png (same plot, no trial labels) and
+hiv_review/figures/fig1b_efficacy_over_time_1995_unlabelled.png (same plot, no trial labels),
+hiv_review/figures/fig1b_efficacy_over_time_1995_unlabelled_trend.png (unlabelled, OLS lines for all points and Snapshot-only),
+hiv_review/figures/fig1b_efficacy_over_time_1995_unlabelled_trend_all.png (unlabelled, all-points OLS line only) and
 hiv_review/figures/fig1b_efficacy_over_time_1995_data.xlsx.
 
 Rules (values exactly as stated in the workbook; nothing extrapolated; the only arithmetic is n/N -> % for
@@ -27,7 +29,10 @@ import re
 import sys
 from collections import defaultdict
 
+import math
+
 import matplotlib
+import numpy as np
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
@@ -198,6 +203,61 @@ def label_all(fig, ax, pts, fontsize=6.5):
                     arrowprops=None if r <= 9 else dict(arrowstyle="-", color="0.25", lw=0.7, shrinkA=0, shrinkB=3.5))
 
 
+def t_crit(df, q=0.975):
+    """Student-t quantile by bisection on a numerically integrated pdf (scipy not installed)."""
+    c = math.exp(math.lgamma((df + 1) / 2) - math.lgamma(df / 2)) / math.sqrt(df * math.pi)
+    def cdf(t):
+        xs = np.linspace(0, t, 4001)
+        return 0.5 + np.trapezoid(c * (1 + xs ** 2 / df) ** (-(df + 1) / 2), xs)
+    lo, hi = 0.0, 10.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if cdf(mid) < q else (lo, mid)
+    return (lo + hi) / 2
+
+
+def trend_stats(x, y, n_perm=10000, seed=1):
+    """Unweighted OLS of efficacy on year, 95% CI for slope/mean line, permutation p-values for slope and Spearman rho."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    n = len(x)
+    slope, icpt = np.polyfit(x, y, 1)
+    res = y - (icpt + slope * x)
+    s_err = math.sqrt((res ** 2).sum() / (n - 2))
+    sxx = ((x - x.mean()) ** 2).sum()
+    tc = t_crit(n - 2)
+    se_b = s_err / math.sqrt(sxx)
+    r2 = 1 - (res ** 2).sum() / ((y - y.mean()) ** 2).sum()
+    rank = lambda v: np.argsort(np.argsort(v, kind="stable"), kind="stable").astype(float)
+    def avg_rank(v):
+        r = rank(v)
+        for u in np.unique(v):
+            m = v == u
+            r[m] = r[m].mean()
+        return r
+    rx, ry = avg_rank(x), avg_rank(y)
+    rho = np.corrcoef(rx, ry)[0, 1]
+    rng = np.random.default_rng(seed)
+    xc = x - x.mean()
+    b_obs = abs((xc * y).sum())
+    perm_b = perm_r = 0
+    for _ in range(n_perm):
+        yp = rng.permutation(y)
+        perm_b += abs((xc * yp).sum()) >= b_obs
+        perm_r += abs(np.corrcoef(rx, avg_rank(yp))[0, 1]) >= abs(rho)
+    return dict(n=n, slope=slope, icpt=icpt, lo=slope - tc * se_b, hi=slope + tc * se_b, r2=r2, rho=rho,
+                p_slope=(perm_b + 1) / (n_perm + 1), p_rho=(perm_r + 1) / (n_perm + 1),
+                s_err=s_err, sxx=sxx, xbar=x.mean(), tc=tc)
+
+
+def draw_trend(ax, st, x0, x1, color, ls, band):
+    xs = np.linspace(x0, x1, 200)
+    yh = st["icpt"] + st["slope"] * xs
+    ax.plot(xs, yh, color=color, ls=ls, lw=2, zorder=4)
+    if band:
+        half = st["tc"] * st["s_err"] * np.sqrt(1 / st["n"] + (xs - st["xbar"]) ** 2 / st["sxx"])
+        ax.fill_between(xs, yh - half, yh + half, color=color, alpha=0.12, lw=0, zorder=1)
+
+
 def short(name):
     return re.split(r" \(|,| \[", str(name))[0]
 
@@ -259,7 +319,14 @@ def main(path):
         for j, d in enumerate(ds):
             d["x"] = y + (0 if n == 1 else -0.38 + 0.76 * j / (n - 1))
 
-    for labelled in (True, False):
+    tr_all = trend_stats([d["x"] for d in plotted], [d["eff"] for d in plotted])
+    snap_pts = [d for d in plotted if d["cat"] == "snap"]
+    tr_snap = trend_stats([d["x"] for d in snap_pts], [d["eff"] for d in snap_pts])
+
+    def fmt_p(p):
+        return "< 0.0001" if p < 1e-4 else f"= {p:.4f}"
+
+    for labelled, trend in ((True, None), (False, None), (False, "both"), (False, "all")):
         fig, ax = plt.subplots(figsize=(20, 14), dpi=150)
         for d in plotted:
             col, m = sty[d["cls"]]
@@ -290,6 +357,23 @@ def main(path):
         ax.set_title(f"i) Efficacy over time, 1995-2026: {len(plotted)} points ({n_s} Week 48 FDA Snapshot, {n_a} other Week 48 <50 c/mL, "
                      f"{n_4} Week 48 <400 c/mL, {n_24} Week 24 only, {n_la} long-acting later timepoint)", fontsize=12)
         ax.grid(alpha=0.3)
+        if trend:
+            xs_all = [d["x"] for d in plotted]
+            draw_trend(ax, tr_all, min(xs_all), max(xs_all), "black", "-", True)
+            txt = (f"All {tr_all['n']} points (solid black, shaded 95% CI of the line):\n"
+                   f"  +{tr_all['slope']:.2f} %/year (95% CI {tr_all['lo']:.2f} to {tr_all['hi']:.2f}), R\u00b2 = {tr_all['r2']:.2f}, "
+                   f"permutation p {fmt_p(tr_all['p_slope'])}\n"
+                   f"  Spearman \u03c1 = {tr_all['rho']:.2f} (p {fmt_p(tr_all['p_rho'])})\n")
+            if trend == "both":
+                xs_s = [d["x"] for d in snap_pts]
+                draw_trend(ax, tr_snap, min(xs_s), max(xs_s), "#1f4e9c", "--", False)
+                txt += (f"Week 48 FDA Snapshot only, {tr_snap['n']} points (dashed blue, {min(d['year'] for d in snap_pts)}-{max(d['year'] for d in snap_pts)}):\n"
+                        f"  +{tr_snap['slope']:.2f} %/year (95% CI {tr_snap['lo']:.2f} to {tr_snap['hi']:.2f}), R\u00b2 = {tr_snap['r2']:.2f}, "
+                        f"permutation p {fmt_p(tr_snap['p_slope'])}\n")
+            txt += ("Unweighted OLS, one point per trial (not weighted by sample size); permutation p from 10,000 shuffles.\n"
+                    "Descriptive only - mixes endpoints/timepoints and populations; not a meta-analysis.")
+            ax.text(0.985, 0.03, txt, transform=ax.transAxes, fontsize=9, va="bottom", ha="right", multialignment="left",
+                    bbox=dict(boxstyle="round", fc="white", ec="0.6", alpha=0.95), zorder=6)
 
         h_cls = [Line2D([], [], marker=sty[k][1], color=sty[k][0], markeredgecolor="black", markeredgewidth=0.5,
                         linestyle="", markersize=8, label=k) for k in classes]
@@ -318,7 +402,8 @@ def main(path):
         if labelled:
             label_all(fig, ax, plotted)
         os.makedirs(FIG, exist_ok=True)
-        png = os.path.join(FIG, "fig1b_efficacy_over_time_1995" + ("" if labelled else "_unlabelled") + ".png")
+        png = os.path.join(FIG, "fig1b_efficacy_over_time_1995" + ("" if labelled else "_unlabelled")
+                           + {None: "", "both": "_trend", "all": "_trend_all"}[trend] + ".png")
         fig.savefig(png, dpi=150)
         plt.close(fig)
 
@@ -342,6 +427,9 @@ def main(path):
     xlsx = os.path.join(FIG, "fig1b_efficacy_over_time_1995_data.xlsx")
     wb.save(xlsx)
     print(f"points {len(trials)}; plotted {len(plotted)} (snap {n_s}, alt50 {n_a}, lt400 {n_4}, wk24 {n_24}, la {n_la}); not plotted {len(unplotted)}")
+    for nm, t in (("all", tr_all), ("snapshot", tr_snap)):
+        print(f"trend {nm}: n={t['n']} slope={t['slope']:.3f} (95% CI {t['lo']:.3f}, {t['hi']:.3f}) r2={t['r2']:.3f} "
+              f"p={t['p_slope']:.5f} rho={t['rho']:.3f} p_rho={t['p_rho']:.5f}")
     print("earliest year", min(d["year"] for d in trials), "| earliest plotted", min(d["year"] for d in plotted))
     print("classes", len(classes))
     print(png, xlsx, sep="\n")
