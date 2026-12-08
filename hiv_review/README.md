@@ -296,3 +296,7 @@ Regenerate it with `python hiv_review/make_schematic.py` (requires matplotlib).
   - pale: long-acting CAB+RPV later timepoint.
 - X axis: starts at 15%, the lowest value (19%, Study 907 at Week 24) rounded down to the nearest 5%.
 - Human review: endpoints, timepoints and populations differ between trials, so bars are not directly comparable.
+
+## Manuscript draft (`MANUSCRIPT_METHODS_RESULTS.md`)
+
+`MANUSCRIPT_METHODS_RESULTS.md` is a journal-style Methods and Results draft, with figure legends and a list of items to resolve before submission. It is based on `METHODS_RESULTS_1995.md` and covers figures 1b, 2b/2c, 3b/3c and the fig5 waterfall.
